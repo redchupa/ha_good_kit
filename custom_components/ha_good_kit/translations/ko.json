@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Good Tools Kit",
+        "description": "Home Assistant 사이드바에서 50가지 이상 온라인 도구를 사용하는 Good Tools Kit의 권한과 기본 테마를 설정합니다.",
+        "data": {
+          "allow_network_tools": "외부 네트워크 도구 허용 (DNS, SSL, RSS, URL 추적, 환율)",
+          "allow_lan_tools": "관리자 전용 LAN 도구 허용 (Wake-on-LAN, 포트 점검)",
+          "allow_template_eval": "관리자 전용 Jinja 템플릿 평가 허용",
+          "notify_service": "메모 전송용 모바일 알림 서비스 (예: notify.mobile_app_phone)",
+          "default_theme": "기본 테마"
+        }
+      }
+    },
+    "error": {
+      "invalid_notify_service": "notify.mobile_app_<기기명> 형식으로 입력해 주세요."
+    },
+    "abort": {
+      "already_configured": "Good Tools Kit이 이미 구성되어 있습니다."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Good Tools Kit 옵션",
+        "data": {
+          "allow_network_tools": "외부 네트워크 도구 허용 (DNS, SSL, RSS, URL 추적, 환율)",
+          "allow_lan_tools": "관리자 전용 LAN 도구 허용 (Wake-on-LAN, 포트 점검)",
+          "allow_template_eval": "관리자 전용 Jinja 템플릿 평가 허용",
+          "notify_service": "메모 전송용 모바일 알림 서비스 (예: notify.mobile_app_phone)",
+          "default_theme": "기본 테마"
+        }
+      }
+    },
+    "error": {
+      "invalid_notify_service": "notify.mobile_app_<기기명> 형식으로 입력해 주세요."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "clipboard_notes": {
+        "name": "공유 클립보드 메모"
+      },
+      "saved_feeds": {
+        "name": "저장된 RSS 피드"
+      }
+    }
+  }
+}

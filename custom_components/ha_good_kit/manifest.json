@@ -1,0 +1,23 @@
+{
+  "domain": "ha_good_kit",
+  "name": "Good Tools Kit",
+  "codeowners": [
+    "@redchupa"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom"
+  ],
+  "documentation": "https://github.com/redchupa/ha_good_kit",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/redchupa/ha_good_kit/issues",
+  "requirements": [
+    "beautifulsoup4>=4.12.0",
+    "dnspython>=2.6.0"
+  ],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

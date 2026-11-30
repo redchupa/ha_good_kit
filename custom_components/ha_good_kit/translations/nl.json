@@ -1,0 +1,50 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Good Tools Kit",
+        "description": "Configure permissions and default theme for Good Tools Kit (50+ built-in utilities in your Home Assistant sidebar).",
+        "data": {
+          "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
+          "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
+          "allow_template_eval": "Enable Jinja template evaluation for admins",
+          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "default_theme": "Default theme"
+        }
+      }
+    },
+    "error": {
+      "invalid_notify_service": "Must match notify.mobile_app_<device_name>."
+    },
+    "abort": {
+      "already_configured": "Good Tools Kit is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Good Tools Kit Options",
+        "data": {
+          "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
+          "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
+          "allow_template_eval": "Enable Jinja template evaluation for admins",
+          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "default_theme": "Default theme"
+        }
+      }
+    },
+    "error": {
+      "invalid_notify_service": "Must match notify.mobile_app_<device_name>."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "clipboard_notes": {
+        "name": "Gedeelde notities"
+      },
+      "saved_feeds": {
+        "name": "Opgeslagen RSS-feeds"
+      }
+    }
+  }
+}

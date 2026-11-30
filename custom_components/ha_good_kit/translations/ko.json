@@ -14,7 +14,7 @@
       }
     },
     "error": {
-      "invalid_notify_service": "notify.mobile_app_<기기명> 형식으로 입력해 주세요."
+      "invalid_notify_service": "notify.mobile_app_기기명 형식으로 입력해 주세요."
     },
     "abort": {
       "already_configured": "Good Tools Kit이 이미 구성되어 있습니다."
@@ -34,7 +34,7 @@
       }
     },
     "error": {
-      "invalid_notify_service": "notify.mobile_app_<기기명> 형식으로 입력해 주세요."
+      "invalid_notify_service": "notify.mobile_app_기기명 형식으로 입력해 주세요."
     }
   },
   "entity": {

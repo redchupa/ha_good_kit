@@ -14,7 +14,7 @@
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_<device_name>."
+      "invalid_notify_service": "Must match notify.mobile_app_device_name."
     },
     "abort": {
       "already_configured": "Good Tools Kit is already configured."
@@ -34,7 +34,7 @@
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_<device_name>."
+      "invalid_notify_service": "Must match notify.mobile_app_device_name."
     }
   },
   "entity": {

@@ -256,10 +256,9 @@ class GoodDnsView(HomeAssistantView):
 
             coord.public_budget.acquire()
             try:
+                resolver = await coord.async_get_dns_resolver()
+
                 async def _resolve_all(_observe):
-                    resolver = dns.asyncresolver.Resolver()
-                    resolver.timeout = 2.0
-                    resolver.lifetime = 4.0
                     records: dict[str, list[Any]] = {}
                     failed: list[str] = []
                     for rtype in ("A", "AAAA", "MX", "TXT", "CNAME", "NS"):

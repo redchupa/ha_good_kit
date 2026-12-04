@@ -7,6 +7,10 @@ from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
 
 _TAG_RE = re.compile(r"<[^>]+>")
+# A plain DOCTYPE line (no internal subset) appears in some old RSS 0.91 feeds
+# and is dropped; anything declaring entities is refused before parsing.
+_SIMPLE_DOCTYPE_RE = re.compile(r"<!DOCTYPE[^\[>]*>", re.IGNORECASE)
+_DTD_RE = re.compile(r"<!(DOCTYPE|ENTITY)", re.IGNORECASE)
 
 
 def public_link(value: str | None, base: str) -> str:
@@ -59,8 +63,11 @@ def _atom_link(el: ET.Element) -> str:
 
 def parse_feed_xml(xml_text: str, final_url: str) -> dict[str, Any]:
     """Parse RSS 2.0 / Atom XML into the Good Tools frontend schema."""
+    cleaned = _SIMPLE_DOCTYPE_RE.sub("", xml_text, count=1)
+    if _DTD_RE.search(cleaned):
+        raise ValueError("DTD·엔티티 선언이 들어 있는 피드는 열 수 없습니다.")
     try:
-        root = ET.fromstring(xml_text.strip())
+        root = ET.fromstring(cleaned.strip())
     except ET.ParseError as exc:
         raise ValueError("RSS/Atom XML 형식을 해석할 수 없습니다.") from exc
 

@@ -25,7 +25,9 @@ from .rss_parser import parse_feed_xml
 from .ssrf import SSRFError, fetch_public
 from .storage import StorageConflictError
 
-_REGISTERED_HASS_IDS: set[int] = set()
+# hass.data flag (outside hass.data[DOMAIN], whose keys are entry ids): views
+# can only be registered once per Home Assistant run.
+_VIEWS_KEY = f"{DOMAIN}_views_registered"
 MAX_JSON_BODY = 128 * 1024
 DOMAIN_RE = re.compile(r"^[a-z0-9.-]+\.[a-z]{2,}$", re.IGNORECASE)
 
@@ -336,7 +338,7 @@ class GoodFetchHtmlView(HomeAssistantView):
                         "canonical": str(canon.get("href", "")) if canon else "",
                     }
 
-                meta = await asyncio.to_thread(_parse_meta, html)
+                meta = await request.app["hass"].async_add_executor_job(_parse_meta, html)
                 headers = {
                     k: res["headers"][k]
                     for k in ("content-type", "server", "cache-control", "content-length", "x-powered-by")
@@ -387,7 +389,9 @@ class GoodRssView(HomeAssistantView):
                 )
                 if not (200 <= res["status"] < 300):
                     raise ValueError(f"피드 서버 응답 오류 (HTTP {res['status']})")
-                return await asyncio.to_thread(parse_feed_xml, res["text"], res["finalUrl"])
+                return await request.app["hass"].async_add_executor_job(
+                    parse_feed_xml, res["text"], res["finalUrl"]
+                )
 
             coord.public_budget.acquire()
             try:
@@ -543,7 +547,7 @@ class GoodWolView(HomeAssistantView):
             body = await _read_json(request)
             coord.lan_budget.acquire()
             try:
-                res = await asyncio.to_thread(
+                res = await request.app["hass"].async_add_executor_job(
                     send_wake_on_lan_sync,
                     body.get("mac", ""),
                     body.get("broadcastIp", "255.255.255.255"),
@@ -599,7 +603,12 @@ class GoodSslCheckView(HomeAssistantView):
             body = await _read_json(request)
             coord.public_budget.acquire()
             try:
-                res = await inspect_ssl(body.get("host", ""), int(body.get("port", 443)), coord.outbound)
+                res = await inspect_ssl(
+                    body.get("host", ""),
+                    int(body.get("port", 443)),
+                    coord.outbound,
+                    request.app["hass"].async_add_executor_job,
+                )
                 return _json_resp(res)
             finally:
                 coord.public_budget.release()
@@ -725,8 +734,7 @@ class GoodHaNotifyView(HomeAssistantView):
 
 
 def async_register_views(hass: HomeAssistant) -> None:
-    hass_id = id(hass)
-    if hass_id in _REGISTERED_HASS_IDS:
+    if hass.data.get(_VIEWS_KEY):
         return
     for view_cls in (
         GoodHealthView,
@@ -750,4 +758,4 @@ def async_register_views(hass: HomeAssistant) -> None:
         GoodHaNotifyView,
     ):
         hass.http.register_view(view_cls())
-    _REGISTERED_HASS_IDS.add(hass_id)
+    hass.data[_VIEWS_KEY] = True

@@ -38,6 +38,19 @@ def _parse_retry_after(header: str | None, now: float) -> float:
         return 0.0
 
 
+RunBlocking = Callable[..., Awaitable[Any]]
+
+
+async def run_blocking(func: Callable[..., T], *args: Any) -> T:
+    """Run blocking work on the loop's default executor.
+
+    Home Assistant installs its own executor as the loop default, so this is
+    the same pool hass.async_add_executor_job uses. Modules without a hass
+    reference (store, LAN helpers) use this; views pass hass.async_add_executor_job.
+    """
+    return await asyncio.get_running_loop().run_in_executor(None, func, *args)
+
+
 class OutboundPolicy:
     """Enforces per-host minimum spacing, global concurrency caps, and 429/503 cooldown."""
 
@@ -133,19 +146,20 @@ class CachedLookup:
         self._ttl = ttl_seconds
         self._value: Any = None
         self._expires = 0.0
-        self._pending: asyncio.Task[Any] | None = None
+        self._lock = asyncio.Lock()
+
+    def _fresh(self) -> bool:
+        return time.monotonic() < self._expires and self._value is not None
 
     async def get(self, loader: Callable[[], Awaitable[T]]) -> T:
-        now = time.monotonic()
-        if now < self._expires and self._value is not None:
+        if self._fresh():
             return self._value
-        if self._pending is None or self._pending.done():
-            self._pending = asyncio.create_task(loader())
-        try:
-            result = await self._pending
+        # Callers that arrive while a load runs wait on the lock and then reuse
+        # its result, so only one request goes out (no detached task needed).
+        async with self._lock:
+            if self._fresh():
+                return self._value
+            result = await loader()
             self._value = result
             self._expires = time.monotonic() + self._ttl
             return result
-        finally:
-            if self._pending and self._pending.done():
-                self._pending = None

@@ -13,6 +13,7 @@ import uuid
 from typing import Any
 
 from .const import DEFAULT_THEMES
+from .outbound import RunBlocking, run_blocking
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -105,8 +106,15 @@ def clip_text(body: dict[str, Any], current: dict[str, Any] | None = None) -> di
 class GoodToolsStore:
     """Serialized atomic JSON store for feeds.json, prefs.json, and clipboard.json."""
 
-    def __init__(self, data_dir: Path, default_theme: str = "system") -> None:
-        self.data_dir = data_dir.resolve()
+    def __init__(
+        self,
+        data_dir: Path,
+        default_theme: str = "system",
+        run_blocking: RunBlocking = run_blocking,
+    ) -> None:
+        # hass.config.path() is already absolute; no Path.resolve() disk access here.
+        self.data_dir = data_dir
+        self._run_blocking = run_blocking
         self.default_theme = default_theme
         self.feeds_file = self.data_dir / "feeds.json"
         self.clipboard_file = self.data_dir / "clipboard.json"
@@ -162,13 +170,13 @@ class GoodToolsStore:
 
     async def read(self, path: Path, fallback: Any) -> Any:
         async with self._locks[path]:
-            return await asyncio.to_thread(self._read_sync, path, fallback)
+            return await self._run_blocking(self._read_sync, path, fallback)
 
     async def mutate(self, path: Path, fallback: Any, updater: Callable[[Any], Any]) -> Any:
         async with self._locks[path]:
-            current = await asyncio.to_thread(self._read_sync, path, fallback)
+            current = await self._run_blocking(self._read_sync, path, fallback)
             updated = updater(current)
-            await asyncio.to_thread(self._write_sync, path, updated)
+            await self._run_blocking(self._write_sync, path, updated)
             return updated
 
     async def get_feeds(self) -> list[dict[str, Any]]:

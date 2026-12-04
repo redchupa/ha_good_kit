@@ -13,7 +13,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .const import USER_AGENT
-from .outbound import OutboundBusy
+from .outbound import OutboundBusy, RunBlocking, run_blocking
 from .ssrf import request_public_single, resolve_public_target
 
 
@@ -188,7 +188,9 @@ def _inspect_tls_sync(host: str, pinned_ip: str, port: int) -> dict[str, Any]:
     }
 
 
-async def inspect_ssl(raw_host: str, port: int, outbound) -> dict[str, Any]:
+async def inspect_ssl(
+    raw_host: str, port: int, outbound, run_blocking: RunBlocking = run_blocking
+) -> dict[str, Any]:
     inp = str(raw_host or "").strip()
     if not inp:
         raise ValueError("도메인을 입력해 주세요.")
@@ -201,33 +203,28 @@ async def inspect_ssl(raw_host: str, port: int, outbound) -> dict[str, Any]:
     if p < 1 or p > 65535:
         raise ValueError("올바른 포트 번호가 아닙니다.")
 
-    pinned_ref: dict[str, str] = {}
-
-    async def _tls_step(_observe):
-        _, _, pinned = await resolve_public_target(f"https://{clean_host}:{p}")
-        pinned_ref["ip"] = pinned
-        return await asyncio.to_thread(_inspect_tls_sync, clean_host, pinned, p)
-
-    cert_info = await outbound.run(clean_host, _tls_step)
-
     security_headers: dict[str, str | None] = {}
-    http_status: int | None = None
-    header_retry_after: int | None = None
-    try:
-        async def _head_step(observe):
+    head: dict[str, Any] = {"status": None, "retry_after": None}
+
+    async def _ssl_step(observe):
+        _, _, pinned = await resolve_public_target(f"https://{clean_host}:{p}")
+        info = await run_blocking(_inspect_tls_sync, clean_host, pinned, p)
+        # The HEAD request for security headers runs inside the same outbound
+        # slot. A second outbound.run() for the same host would always land in
+        # the per-host gap and the headers would never be fetched.
+        await asyncio.sleep(1.0)
+        try:
             res = await request_public_single(
                 f"https://{clean_host}:{p}/",
-                pinned_ref["ip"],
+                pinned,
                 method="HEAD",
                 headers={"User-Agent": USER_AGENT},
                 read_body=False,
                 timeout_s=6.0,
             )
-            observe(res["status"], res["headers"].get("retry-after"))
-            return res
-
-        resp = await outbound.run(clean_host, _head_step)
-        http_status = resp["status"]
+        except Exception:  # noqa: BLE001 - headers are optional extras
+            return info
+        head["status"] = res["status"]
         for hdr in (
             "strict-transport-security",
             "content-security-policy",
@@ -237,11 +234,16 @@ async def inspect_ssl(raw_host: str, port: int, outbound) -> dict[str, Any]:
             "permissions-policy",
             "server",
         ):
-            security_headers[hdr] = resp["headers"].get(hdr)
-    except OutboundBusy as exc:
-        header_retry_after = exc.seconds
-    except Exception:  # noqa: BLE001
-        pass
+            security_headers[hdr] = res["headers"].get(hdr)
+        try:
+            observe(res["status"], res["headers"].get("retry-after"))
+        except OutboundBusy as exc:
+            head["retry_after"] = exc.seconds
+        return info
+
+    cert_info = await outbound.run(clean_host, _ssl_step)
+    http_status: int | None = head["status"]
+    header_retry_after: int | None = head["retry_after"]
 
     return {
         **cert_info,

@@ -152,6 +152,10 @@ async def request_public_single(
     timeout_s: float = FETCH_TIMEOUT_SECONDS,
 ) -> dict[str, Any]:
     """Perform a single non-redirecting HTTP request pinned to validated IP."""
+    # A new session per request is deliberate: the connector's resolver is
+    # pinned to the IP that passed the SSRF check, so HA's shared session
+    # (which resolves names itself) cannot be used without reopening DNS
+    # rebinding. force_close keeps no sockets around between requests.
     connector = aiohttp.TCPConnector(resolver=_PinnedResolver(pinned_ip), force_close=True)
     req_headers = {"User-Agent": USER_AGENT, **(headers or {})}
     timeout = aiohttp.ClientTimeout(total=timeout_s)

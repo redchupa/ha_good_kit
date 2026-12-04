@@ -59,7 +59,11 @@ class GoodToolsCoordinator(DataUpdateCoordinator[dict[str, int]]):
         self.default_theme = str(merged.get(CONF_DEFAULT_THEME, "system") or "system")
 
         data_dir = Path(hass.config.path(DATA_SUBDIR))
-        self.store = GoodToolsStore(data_dir, default_theme=self.default_theme)
+        self.store = GoodToolsStore(
+            data_dir,
+            default_theme=self.default_theme,
+            run_blocking=hass.async_add_executor_job,
+        )
         self.outbound = OutboundPolicy()
         self.public_budget = RouteBudget(max_active=6, per_minute=30)
         self.lan_budget = RouteBudget(max_active=4, per_minute=30)

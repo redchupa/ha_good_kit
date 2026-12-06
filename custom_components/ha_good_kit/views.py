@@ -9,7 +9,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from aiohttp import web
-from bs4 import BeautifulSoup
 import dns.asyncresolver
 import dns.exception
 
@@ -19,6 +18,7 @@ from homeassistant.helpers.template import Template
 
 from .const import API_PREFIX, APP_VERSION, DOMAIN
 from .coordinator import GoodToolsCoordinator
+from .html_meta import parse_html_meta
 from .lan import check_tcp_port, inspect_ssl, send_wake_on_lan_sync
 from .outbound import OutboundBusy
 from .rss_parser import parse_feed_xml
@@ -28,6 +28,7 @@ from .storage import StorageConflictError
 # hass.data flag (outside hass.data[DOMAIN], whose keys are entry ids): views
 # can only be registered once per Home Assistant run.
 _VIEWS_KEY = f"{DOMAIN}_views_registered"
+
 MAX_JSON_BODY = 128 * 1024
 DOMAIN_RE = re.compile(r"^[a-z0-9.-]+\.[a-z]{2,}$", re.IGNORECASE)
 
@@ -320,25 +321,7 @@ class GoodFetchHtmlView(HomeAssistantView):
                 )
                 html = res["text"]
 
-                def _parse_meta(raw_html: str) -> dict[str, str]:
-                    soup = BeautifulSoup(raw_html, "html.parser")
-                    title = soup.title.string.strip() if soup.title and soup.title.string else ""
-
-                    def _m(attr: str, val: str) -> str:
-                        tag = soup.find("meta", attrs={attr: val})
-                        return str(tag.get("content", "")) if tag else ""
-
-                    canon = soup.find("link", attrs={"rel": "canonical"})
-                    return {
-                        "title": title,
-                        "description": _m("name", "description"),
-                        "ogTitle": _m("property", "og:title"),
-                        "ogDescription": _m("property", "og:description"),
-                        "ogImage": _m("property", "og:image"),
-                        "canonical": str(canon.get("href", "")) if canon else "",
-                    }
-
-                meta = await request.app["hass"].async_add_executor_job(_parse_meta, html)
+                meta = await request.app["hass"].async_add_executor_job(parse_html_meta, html)
                 headers = {
                     k: res["headers"][k]
                     for k in ("content-type", "server", "cache-control", "content-length", "x-powered-by")

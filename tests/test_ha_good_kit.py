@@ -42,7 +42,9 @@ def test_manifest_hassfest_order_and_requirements() -> None:
     assert manifest["config_flow"] is True
     reqs = [r.lower() for r in manifest.get("requirements", [])]
     assert not any(r.startswith(("requests", "aiohttp")) for r in reqs)
-    assert any(r.startswith("beautifulsoup4") for r in reqs)
+    # bs4 was dropped: HA ships its own copy and our pin could leave it
+    # half-upgraded ("No module named bs4._deprecation").
+    assert not any(r.startswith("beautifulsoup4") for r in reqs)
     assert any(r.startswith("dnspython") for r in reqs)
 
 

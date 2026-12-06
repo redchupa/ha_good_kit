@@ -104,3 +104,27 @@ def test_no_untracked_threads_or_runtime_writes() -> None:
         assert "asyncio.create_task" not in src, py.name
     assert (CC / "frontend" / "js" / "panel.js").is_file()
     assert "open(" not in (CC / "panel.py").read_text(encoding="utf-8")
+
+
+def test_html_meta_parser_without_bs4() -> None:
+    mod = _load_mod("html_meta")
+    html = """<!doctype html><html><head>
+    <title> Hello &amp; world </title>
+    <meta name="description" content="Desc">
+    <meta property="og:title" content="OG T"/>
+    <meta property="og:title" content="second ignored">
+    <meta property="og:image" content="https://x/y.png">
+    <link rel="Canonical alternate" href="https://example.com/c">
+    </head><body><title>not this</title></body></html>"""
+    meta = mod.parse_html_meta(html)
+    assert meta == {
+        "title": "Hello & world",
+        "description": "Desc",
+        "ogTitle": "OG T",
+        "ogDescription": "",
+        "ogImage": "https://x/y.png",
+        "canonical": "https://example.com/c",
+    }
+    assert mod.parse_html_meta("<title>unclosed")["title"] == "unclosed"
+    assert mod.parse_html_meta("")["title"] == ""
+    assert "bs4" not in (CC / "views.py").read_text(encoding="utf-8")

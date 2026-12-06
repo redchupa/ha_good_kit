@@ -3,7 +3,7 @@ from __future__ import annotations
 
 DOMAIN = "ha_good_kit"
 INTEGRATION_NAME = "Good Tools Kit"
-APP_VERSION = "1.0.5"
+APP_VERSION = "1.0.6"
 
 CONF_ALLOW_NETWORK_TOOLS = "allow_network_tools"
 CONF_ALLOW_LAN_TOOLS = "allow_lan_tools"

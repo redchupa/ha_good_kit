@@ -3,7 +3,7 @@ from __future__ import annotations
 
 DOMAIN = "ha_good_kit"
 INTEGRATION_NAME = "Good Tools Kit"
-APP_VERSION = "1.0.8"
+APP_VERSION = "1.0.9"
 
 CONF_ALLOW_NETWORK_TOOLS = "allow_network_tools"
 CONF_ALLOW_LAN_TOOLS = "allow_lan_tools"
@@ -33,7 +33,7 @@ PANEL_URL = "ha-good-kit"
 PANEL_TITLE = "Good Tools Kit"
 PANEL_ICON = "mdi:toolbox-outline"
 API_PREFIX = "/api/ha_good_kit"
-STATIC_PANEL_URL = "/ha_good_kit_panel"
+STATIC_PANEL_URL = "/api/ha_good_kit_panel"
 
 DATA_SUBDIR = ".storage/ha_good_kit"
 USER_AGENT = "Good-Tools-Kit/1.0 (+https://github.com/redchupa/ha_good_kit)"

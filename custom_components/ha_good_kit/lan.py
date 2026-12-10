@@ -1,13 +1,16 @@
-"""LAN utilities (Wake-on-LAN, TCP port check) and public SSL/TLS inspector."""
+"""LAN utilities (Wake-on-LAN, TCP port check, ping) and public SSL/TLS inspector."""
 from __future__ import annotations
 
 import asyncio
 from datetime import datetime, timezone
 import hashlib
 import ipaddress
+import os
 import re
+import shutil
 import socket
 import ssl
+import struct
 import time
 from typing import Any
 from urllib.parse import urlsplit
@@ -118,6 +121,278 @@ async def check_tcp_port(host: str, port: int, timeout_ms: int = 2500) -> dict[s
             "latencyMs": int((time.monotonic() - start) * 1000),
             "error": exc.strerror or str(exc),
         }
+
+
+MAX_PORTS = 100
+_PORT_PART_RE = re.compile(r"^(\d{1,5})(?:-(\d{1,5}))?$")
+
+
+def parse_ports(value: Any) -> list[int]:
+    """Parse [22, 80] or "22, 80, 8000-8010" into a de-duplicated port list (web UI rules)."""
+    if isinstance(value, (list, tuple)):
+        parts = [str(v).strip() for v in value]
+    else:
+        parts = re.split(r"[\s,;]+", str(value if value is not None else ""))
+    ports: list[int] = []
+    seen: set[int] = set()
+    for part in filter(None, parts):
+        m = _PORT_PART_RE.match(part)
+        if not m:
+            raise ValueError(f"포트 형식을 확인해 주세요: {part[:20]}")
+        start = int(m.group(1))
+        end = int(m.group(2)) if m.group(2) else start
+        if start < 1 or end > 65535 or start > end:
+            raise ValueError("포트는 1~65535 사이의 정수여야 합니다.")
+        for p in range(start, end + 1):
+            if p in seen:
+                continue
+            seen.add(p)
+            ports.append(p)
+            if len(ports) > MAX_PORTS:
+                raise ValueError(f"한 번에 최대 {MAX_PORTS}개 포트까지 점검할 수 있습니다.")
+    if not ports:
+        raise ValueError("점검할 포트를 입력해 주세요.")
+    return ports
+
+
+async def _resolve_lan_host(host: str) -> tuple[str, str]:
+    h = str(host or "").strip()
+    if not h or len(h) > 253 or any(ch.isspace() for ch in h):
+        raise ValueError("올바른 호스트명 또는 IP 주소를 입력해 주세요.")
+    try:
+        ipaddress.ip_address(h)
+        addrs = [h]
+    except ValueError:
+        loop = asyncio.get_running_loop()
+        try:
+            infos = await loop.getaddrinfo(h, None, type=socket.SOCK_STREAM)
+        except OSError as exc:
+            raise ValueError("호스트 이름을 찾을 수 없습니다.") from exc
+        addrs = [info[4][0] for info in infos]
+    if not addrs or any(not is_lan_address(a) for a in addrs):
+        raise ValueError("LAN의 사설 주소만 점검할 수 있습니다.")
+    return h, addrs[0]
+
+
+async def _connect_once(address: str, port: int, timeout_s: float) -> dict[str, Any]:
+    start = time.monotonic()
+    try:
+        _, writer = await asyncio.wait_for(asyncio.open_connection(address, port), timeout=timeout_s)
+        writer.close()
+        try:
+            await writer.wait_closed()
+        except OSError:
+            pass
+        return {"port": port, "open": True, "latencyMs": int((time.monotonic() - start) * 1000)}
+    except TimeoutError:
+        error = "연결 시간 초과"
+    except OSError as exc:
+        error = exc.strerror or str(exc)
+    return {"port": port, "open": False, "latencyMs": int((time.monotonic() - start) * 1000), "error": error}
+
+
+async def check_tcp_ports(
+    host: str, ports_value: Any, timeout_ms: int = 2500, concurrency: int = 20
+) -> dict[str, Any]:
+    """Check several TCP ports on one LAN host, a few at a time."""
+    ports = parse_ports(ports_value)
+    h, address = await _resolve_lan_host(host)
+    timeout_s = min(5.0, max(0.5, timeout_ms / 1000.0))
+    sem = asyncio.Semaphore(concurrency)
+
+    async def _one(p: int) -> dict[str, Any]:
+        async with sem:
+            return await _connect_once(address, p, timeout_s)
+
+    results = await asyncio.gather(*(_one(p) for p in ports))
+    return {
+        "host": h,
+        "address": address,
+        "results": list(results),
+        "openCount": sum(1 for r in results if r["open"]),
+    }
+
+
+class PingUnavailable(Exception):
+    """Neither an unprivileged ICMP socket nor a ping binary can be used."""
+
+
+PING_UNAVAILABLE_MSG = "이 시스템에서 ICMP 핑을 보낼 권한이 없습니다."
+
+
+def is_pingable_address(ip: str) -> bool:
+    """Unicast targets only: no multicast, broadcast or unspecified addresses."""
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    if addr.is_multicast or addr.is_unspecified:
+        return False
+    return not (isinstance(addr, ipaddress.IPv4Address) and (addr.packed[0] == 0 or addr.packed[0] >= 224))
+
+
+def _icmp_checksum(data: bytes) -> int:
+    if len(data) % 2:
+        data += b"\0"
+    total = sum(struct.unpack(f"!{len(data) // 2}H", data))
+    total = (total >> 16) + (total & 0xFFFF)
+    total += total >> 16
+    return ~total & 0xFFFF
+
+
+async def _ping_icmp_socket(address: str, count: int, timeout_s: float) -> list[dict[str, Any]]:
+    """Echo requests over an unprivileged ICMP datagram socket (Linux ping_group_range)."""
+    v6 = ":" in address
+    try:
+        sock = socket.socket(
+            socket.AF_INET6 if v6 else socket.AF_INET,
+            socket.SOCK_DGRAM,
+            socket.IPPROTO_ICMPV6 if v6 else socket.IPPROTO_ICMP,
+        )
+    except OSError as exc:
+        raise PingUnavailable(str(exc)) from exc
+    sock.setblocking(False)
+    loop = asyncio.get_running_loop()
+    echo_type, reply_type = (128, 129) if v6 else (8, 0)
+    ident = int.from_bytes(os.urandom(2), "big")  # the kernel replaces it with the socket's id
+    replies: list[dict[str, Any]] = []
+    try:
+        for i in range(count):
+            seq = i + 1
+            payload = b"good-tools-kit-ping" + bytes(37)
+            header = struct.pack("!BBHHH", echo_type, 0, 0, ident, seq)
+            packet = struct.pack("!BBHHH", echo_type, 0, _icmp_checksum(header + payload), ident, seq) + payload
+            start = time.monotonic()
+            try:
+                await loop.sock_sendto(sock, packet, (address, 0))
+            except PermissionError as exc:
+                raise PingUnavailable(str(exc)) from exc
+            except OSError as exc:
+                # Unreachable network or host: count it as a lost reply.
+                replies.append({"seq": seq, "timeMs": None, "ttl": None, "error": exc.strerror or str(exc)})
+                await asyncio.sleep(max(0.0, 1.0 - (time.monotonic() - start)) if i < count - 1 else 0)
+                continue
+            elapsed: float | None = None
+            deadline = start + timeout_s
+            while (remaining := deadline - time.monotonic()) > 0:
+                try:
+                    data, _ = await asyncio.wait_for(loop.sock_recvfrom(sock, 2048), remaining)
+                except TimeoutError:
+                    break
+                except OSError:
+                    break
+                if not v6 and data and data[0] >> 4 == 4:  # some kernels include the IP header
+                    data = data[(data[0] & 0x0F) * 4 :]
+                if len(data) >= 8:
+                    rtype, _, _, _, rseq = struct.unpack("!BBHHH", data[:8])
+                    if rtype == reply_type and rseq == seq:
+                        elapsed = (time.monotonic() - start) * 1000
+                        break
+            replies.append({"seq": seq, "timeMs": round(elapsed, 3) if elapsed is not None else None, "ttl": None})
+            if i < count - 1:
+                await asyncio.sleep(max(0.0, 1.0 - (time.monotonic() - start)))
+    finally:
+        sock.close()
+    return replies
+
+
+_PING_LINE_RE = re.compile(r"seq=(\d+).*?ttl=(\d+).*?time[=<]([\d.]+)\s*ms", re.IGNORECASE)
+
+
+def parse_ping_output(output: str, count: int) -> list[dict[str, Any]]:
+    """Parse busybox ("seq=0 ttl=64 time=0.5 ms") and iputils ("icmp_seq=1 ...") output."""
+    base = 1 if "icmp_seq=" in output else 0
+    by_seq: dict[int, tuple[int, float]] = {}
+    for line in output.splitlines():
+        m = _PING_LINE_RE.search(line)
+        if m and int(m.group(1)) not in by_seq:
+            by_seq[int(m.group(1))] = (int(m.group(2)), float(m.group(3)))
+    replies = []
+    for i in range(count):
+        hit = by_seq.get(base + i)
+        replies.append({"seq": i + 1, "timeMs": hit[1] if hit else None, "ttl": hit[0] if hit else None})
+    return replies
+
+
+async def _ping_system(address: str, count: int, timeout_s: float) -> list[dict[str, Any]]:
+    binary = shutil.which("ping")
+    if not binary:
+        raise PingUnavailable("ping binary not found")
+    wait = max(1, int(round(timeout_s)))
+    args = [binary, "-n", "-c", str(count), "-W", str(wait), "-w", str(count + wait)]
+    if ":" in address:
+        args.insert(1, "-6")
+    args.append(address)
+    proc = await asyncio.create_subprocess_exec(
+        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+    )
+    try:
+        stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=count + wait + 3)
+    except TimeoutError:
+        proc.kill()
+        await proc.wait()
+        stdout, stderr = b"", b""
+    out = stdout.decode("utf-8", "replace")
+    err = stderr.decode("utf-8", "replace").lower()
+    if proc.returncode not in (0, 1) and "seq=" not in out and (
+        "permission" in err or "not permitted" in err or "socket" in err
+    ):
+        raise PingUnavailable(err.strip()[:200])
+    return parse_ping_output(out, count)
+
+
+def summarize_ping(host: str, address: str, method: str, replies: list[dict[str, Any]]) -> dict[str, Any]:
+    times = [r["timeMs"] for r in replies if r["timeMs"] is not None]
+    return {
+        "host": host,
+        "address": address,
+        "method": method,
+        "sent": len(replies),
+        "received": len(times),
+        "lossPct": round((1 - len(times) / len(replies)) * 100) if replies else 100,
+        "minMs": round(min(times), 3) if times else None,
+        "avgMs": round(sum(times) / len(times), 3) if times else None,
+        "maxMs": round(max(times), 3) if times else None,
+        "replies": replies,
+    }
+
+
+async def ping_host(host: str, count: int = 4, timeout_s: float = 2.0) -> dict[str, Any]:
+    """ICMP ping any unicast host (LAN or internet). Echo requests carry no user data.
+
+    Tries an unprivileged ICMP socket first, then the system ping binary.
+    """
+    h = str(host or "").strip()
+    if not h or len(h) > 253 or any(ch.isspace() for ch in h) or h.startswith("-"):
+        raise ValueError("올바른 호스트명 또는 IP 주소를 입력해 주세요.")
+    try:
+        n = int(count)
+    except (TypeError, ValueError):
+        n = 4
+    n = min(10, max(1, n))
+    try:
+        ipaddress.ip_address(h)
+        address = h
+    except ValueError:
+        loop = asyncio.get_running_loop()
+        try:
+            infos = await loop.getaddrinfo(h, None, type=socket.SOCK_RAW)
+        except OSError as exc:
+            raise ValueError("호스트 이름을 찾을 수 없습니다.") from exc
+        v4 = [i[4][0] for i in infos if i[0] == socket.AF_INET]
+        address = (v4 or [i[4][0] for i in infos])[0]
+    if not is_pingable_address(address):
+        raise ValueError("핑을 보낼 수 없는 주소입니다.")
+    try:
+        replies = await _ping_icmp_socket(address, n, timeout_s)
+        method = "icmp"
+    except PingUnavailable:
+        try:
+            replies = await _ping_system(address, n, timeout_s)
+            method = "system"
+        except PingUnavailable as exc:
+            raise ValueError(PING_UNAVAILABLE_MSG) from exc
+    return summarize_ping(h, address, method, replies)
 
 
 def _inspect_tls_sync(host: str, pinned_ip: str, port: int) -> dict[str, Any]:

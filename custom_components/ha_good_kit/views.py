@@ -19,7 +19,7 @@ from homeassistant.helpers.template import Template
 from .const import API_PREFIX, APP_VERSION, DOMAIN
 from .coordinator import GoodToolsCoordinator
 from .html_meta import parse_html_meta
-from .lan import check_tcp_port, inspect_ssl, send_wake_on_lan_sync
+from .lan import check_tcp_port, check_tcp_ports, inspect_ssl, ping_host, send_wake_on_lan_sync
 from .notify_targets import async_send_notify
 from .outbound import OutboundBusy
 from .rss_parser import parse_feed_xml
@@ -562,8 +562,36 @@ class GoodPortCheckView(HomeAssistantView):
             coord.lan_budget.acquire()
             try:
                 timeout_ms = min(5000, max(500, int(body.get("timeoutMs", 2500))))
-                res = await check_tcp_port(body.get("host", ""), int(body.get("port", 0)), timeout_ms)
+                # "ports" (list or "22, 80, 8000-8010") checks many ports; "port" keeps the old reply.
+                if "ports" in body:
+                    res = await check_tcp_ports(body.get("host", ""), body.get("ports"), timeout_ms)
+                else:
+                    res = await check_tcp_port(body.get("host", ""), int(body.get("port", 0)), timeout_ms)
                 return _json_resp(res)
+            finally:
+                coord.lan_budget.release()
+        except OutboundBusy as exc:
+            return _json_resp({"error": str(exc)}, 429, {"Retry-After": str(exc.seconds)})
+        except (StorageConflictError, ValueError, OSError) as exc:
+            return _json_resp({"error": str(exc)}, getattr(exc, "status", 400))
+
+
+class GoodPingView(HomeAssistantView):
+    url = f"{API_PREFIX}/ping"
+    name = "api:ha_good_kit:ping"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        coord = _get_coord(request.app["hass"])
+        if not coord:
+            return _json_resp({"error": "not_loaded"}, 503)
+        if not coord.allow_lan_tools or not _is_admin(request):
+            return _json_resp({"error": "LAN 도구(WoL/포트 점검)가 비활성화되었거나 관리자 권한이 필요합니다."}, 403)
+        try:
+            body = await _read_json(request)
+            coord.lan_budget.acquire()
+            try:
+                return _json_resp(await ping_host(body.get("host", ""), body.get("count", 4)))
             finally:
                 coord.lan_budget.release()
         except OutboundBusy as exc:
@@ -731,6 +759,7 @@ def async_register_views(hass: HomeAssistant) -> None:
         GoodClipboardItemView,
         GoodWolView,
         GoodPortCheckView,
+        GoodPingView,
         GoodSslCheckView,
         GoodHaCapabilitiesView,
         GoodHaEntitiesView,

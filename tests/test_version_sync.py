@@ -31,3 +31,11 @@ def test_panel_host_fills_viewport() -> None:
     panel_js = (CC / "frontend" / "js" / "panel.js").read_text(encoding="utf-8")
     assert "calc(100' + unit" in panel_js
     assert "height:100%" not in panel_js
+
+
+def test_panel_module_served_from_plain_static_path() -> None:
+    """The module the HA frontend imports stays off /api; only iframe pages need it."""
+    panel_py = (CC / "panel.py").read_text(encoding="utf-8")
+    assert 'js_url=f"{STATIC_MODULE_URL}/js/panel.js' in panel_py
+    const = (CC / "const.py").read_text(encoding="utf-8")
+    assert 'STATIC_MODULE_URL = "/ha_good_kit_panel"' in const

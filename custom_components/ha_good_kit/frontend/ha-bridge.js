@@ -37,6 +37,8 @@
       rewritten = API_PREFIX + url.slice(6);
     } else if (url.startsWith("api/")) {
       rewritten = API_PREFIX + url.slice(4);
+    } else if (url.startsWith("/api/ha_good_kit_panel/api/")) {
+      rewritten = API_PREFIX + url.slice("/api/ha_good_kit_panel/api/".length);
     } else if (url.startsWith("/ha_good_kit_panel/api/")) {
       rewritten = API_PREFIX + url.slice("/ha_good_kit_panel/api/".length);
     }

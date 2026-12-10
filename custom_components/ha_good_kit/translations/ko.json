@@ -8,13 +8,13 @@
           "allow_network_tools": "외부 네트워크 도구 허용 (DNS, SSL, RSS, URL 추적, 환율)",
           "allow_lan_tools": "관리자 전용 LAN 도구 허용 (Wake-on-LAN, 포트 점검)",
           "allow_template_eval": "관리자 전용 Jinja 템플릿 평가 허용",
-          "notify_service": "메모 전송용 모바일 알림 서비스 (예: notify.mobile_app_phone)",
+          "notify_service": "메모 전송용 알림 대상 (HA에 있는 notify 서비스/엔티티 중 선택, 비워 두면 사용 안 함)",
           "default_theme": "기본 테마"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "notify.mobile_app_기기명 형식으로 입력해 주세요."
+      "invalid_notify_service": "선택한 알림 대상을 Home Assistant에서 찾을 수 없습니다."
     },
     "abort": {
       "already_configured": "Good Tools Kit이 이미 구성되어 있습니다."
@@ -28,13 +28,13 @@
           "allow_network_tools": "외부 네트워크 도구 허용 (DNS, SSL, RSS, URL 추적, 환율)",
           "allow_lan_tools": "관리자 전용 LAN 도구 허용 (Wake-on-LAN, 포트 점검)",
           "allow_template_eval": "관리자 전용 Jinja 템플릿 평가 허용",
-          "notify_service": "메모 전송용 모바일 알림 서비스 (예: notify.mobile_app_phone)",
+          "notify_service": "메모 전송용 알림 대상 (HA에 있는 notify 서비스/엔티티 중 선택, 비워 두면 사용 안 함)",
           "default_theme": "기본 테마"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "notify.mobile_app_기기명 형식으로 입력해 주세요."
+      "invalid_notify_service": "선택한 알림 대상을 Home Assistant에서 찾을 수 없습니다."
     }
   },
   "entity": {

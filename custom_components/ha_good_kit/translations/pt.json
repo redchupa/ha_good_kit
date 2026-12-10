@@ -8,13 +8,13 @@
           "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
           "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
           "allow_template_eval": "Enable Jinja template evaluation for admins",
-          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "notify_service": "Destino de notificação para memorandos (serviços e entidades notify do Home Assistant; deixe vazio para desativar)",
           "default_theme": "Default theme"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_device_name."
+      "invalid_notify_service": "O destino de notificação selecionado não foi encontrado no Home Assistant."
     },
     "abort": {
       "already_configured": "Good Tools Kit is already configured."
@@ -28,13 +28,13 @@
           "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
           "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
           "allow_template_eval": "Enable Jinja template evaluation for admins",
-          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "notify_service": "Destino de notificação para memorandos (serviços e entidades notify do Home Assistant; deixe vazio para desativar)",
           "default_theme": "Default theme"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_device_name."
+      "invalid_notify_service": "O destino de notificação selecionado não foi encontrado no Home Assistant."
     }
   },
   "entity": {

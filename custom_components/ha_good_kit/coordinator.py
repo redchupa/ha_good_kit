@@ -5,7 +5,6 @@ import asyncio
 from datetime import timedelta
 import logging
 from pathlib import Path
-import re
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -20,6 +19,7 @@ from .const import (
     DATA_SUBDIR,
     DOMAIN,
 )
+from .notify_targets import NOTIFY_TARGET_RE
 from .outbound import CachedLookup, OutboundPolicy, RouteBudget
 from .storage import DEFAULT_FEEDS, GoodToolsStore
 
@@ -27,7 +27,6 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
-NOTIFY_SERVICE_RE = re.compile(r"^notify\.mobile_app_[a-z0-9_]+$")
 
 
 def _build_dns_resolver() -> Any:
@@ -55,7 +54,7 @@ class GoodToolsCoordinator(DataUpdateCoordinator[dict[str, int]]):
         self.allow_lan_tools = bool(merged.get(CONF_ALLOW_LAN_TOOLS, False))
         self.allow_template_eval = bool(merged.get(CONF_ALLOW_TEMPLATE_EVAL, False))
         raw_notify = str(merged.get(CONF_NOTIFY_SERVICE, "") or "").strip()
-        self.notify_service = raw_notify if NOTIFY_SERVICE_RE.fullmatch(raw_notify) else ""
+        self.notify_service = raw_notify if NOTIFY_TARGET_RE.fullmatch(raw_notify) else ""
         self.default_theme = str(merged.get(CONF_DEFAULT_THEME, "system") or "system")
 
         data_dir = Path(hass.config.path(DATA_SUBDIR))

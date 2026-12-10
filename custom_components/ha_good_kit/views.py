@@ -20,6 +20,7 @@ from .const import API_PREFIX, APP_VERSION, DOMAIN
 from .coordinator import GoodToolsCoordinator
 from .html_meta import parse_html_meta
 from .lan import check_tcp_port, inspect_ssl, send_wake_on_lan_sync
+from .notify_targets import async_send_notify
 from .outbound import OutboundBusy
 from .rss_parser import parse_feed_xml
 from .ssrf import SSRFError, fetch_public
@@ -700,12 +701,8 @@ class GoodHaNotifyView(HomeAssistantView):
                 return _json_resp({"error": "유효한 알림 메시지를 입력해 주세요."}, 400)
             coord.ha_budget.acquire()
             try:
-                svc_name = coord.notify_service.split(".", 1)[1]
-                await hass.services.async_call(
-                    "notify",
-                    svc_name,
-                    {"message": message, "title": "Good Tools Kit"},
-                    blocking=True,
+                await async_send_notify(
+                    hass, coord.notify_service, message, "Good Tools Kit"
                 )
                 return web.Response(status=204)
             finally:

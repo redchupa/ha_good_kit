@@ -39,7 +39,7 @@ The original `ha_good_tools` Express backend has been ported to pure async Pytho
 ## Issues and License
 
 - Bug reports and questions: <https://github.com/redchupa/ha_good_kit/issues>
-- License: MIT License — [LICENSE](LICENSE)
+- License: RSAL-1.0 — [LICENSE](LICENSE)
 
 ---
 
@@ -67,3 +67,11 @@ Your support helps keep the project maintained and improved.
 </p>
 
 If you found this useful, please consider giving the repository a ⭐ Star.
+
+<!-- ai-policy:start -->
+## 🛡️ AI use and server protection
+
+There are rules for collecting, training on or rewriting this code with AI tools, including keeping any **server-protection logic** (request pacing, delays, cooldowns).
+Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
+AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (RSAL-1.0: non-commercial use, server-protection logic must be kept, no AI training).
+<!-- ai-policy:end -->

@@ -27,7 +27,7 @@ The original `ha_good_tools` Express backend has been ported to pure async Pytho
 1. Add `https://github.com/redchupa/ha_good_kit` (Integration) in HACS and download it.
 2. Restart Home Assistant.
 3. Go to Settings -> Devices & Services -> Add Integration and search for `Good Tools Kit`.
-4. Adjust network, LAN (admin-only), template evaluation (admin-only), and mobile notify options as needed.
+4. Adjust network, LAN (admin-only), template evaluation (admin-only), and the memo notify target as needed. The notify target is picked from a dropdown of the notify services and notify entities that exist in your Home Assistant (leave empty to disable).
 
 ## Security and Rate Limiting
 

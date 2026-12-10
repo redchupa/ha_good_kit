@@ -8,13 +8,13 @@
           "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
           "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
           "allow_template_eval": "Enable Jinja template evaluation for admins",
-          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "notify_service": "备忘录发送通知目标（从 Home Assistant 中的 notify 服务/实体中选择，留空则禁用）",
           "default_theme": "Default theme"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_device_name."
+      "invalid_notify_service": "在 Home Assistant 中找不到所选的通知目标。"
     },
     "abort": {
       "already_configured": "Good Tools Kit is already configured."
@@ -28,13 +28,13 @@
           "allow_network_tools": "Enable public network tools (DNS, SSL, RSS, URL, exchange rates)",
           "allow_lan_tools": "Enable LAN tools for admins (Wake-on-LAN, TCP port check)",
           "allow_template_eval": "Enable Jinja template evaluation for admins",
-          "notify_service": "Mobile notify service for clipboard sharing (e.g. notify.mobile_app_phone)",
+          "notify_service": "备忘录发送通知目标（从 Home Assistant 中的 notify 服务/实体中选择，留空则禁用）",
           "default_theme": "Default theme"
         }
       }
     },
     "error": {
-      "invalid_notify_service": "Must match notify.mobile_app_device_name."
+      "invalid_notify_service": "在 Home Assistant 中找不到所选的通知目标。"
     }
   },
   "entity": {

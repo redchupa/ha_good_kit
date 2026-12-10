@@ -62,11 +62,11 @@ def _build_schema(
             ): BooleanSelector(),
             vol.Optional(
                 CONF_ALLOW_LAN_TOOLS,
-                default=bool(defaults.get(CONF_ALLOW_LAN_TOOLS, False)),
+                default=bool(defaults.get(CONF_ALLOW_LAN_TOOLS, True)),
             ): BooleanSelector(),
             vol.Optional(
                 CONF_ALLOW_TEMPLATE_EVAL,
-                default=bool(defaults.get(CONF_ALLOW_TEMPLATE_EVAL, False)),
+                default=bool(defaults.get(CONF_ALLOW_TEMPLATE_EVAL, True)),
             ): BooleanSelector(),
             # suggested_value (not default) so the field can be cleared to
             # turn memo notifications off.
@@ -105,8 +105,8 @@ class GoodToolsKitConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._abort_if_unique_id_configured()
                 data = {
                     CONF_ALLOW_NETWORK_TOOLS: bool(user_input.get(CONF_ALLOW_NETWORK_TOOLS, True)),
-                    CONF_ALLOW_LAN_TOOLS: bool(user_input.get(CONF_ALLOW_LAN_TOOLS, False)),
-                    CONF_ALLOW_TEMPLATE_EVAL: bool(user_input.get(CONF_ALLOW_TEMPLATE_EVAL, False)),
+                    CONF_ALLOW_LAN_TOOLS: bool(user_input.get(CONF_ALLOW_LAN_TOOLS, True)),
+                    CONF_ALLOW_TEMPLATE_EVAL: bool(user_input.get(CONF_ALLOW_TEMPLATE_EVAL, True)),
                     CONF_NOTIFY_SERVICE: notify_svc,
                     CONF_DEFAULT_THEME: str(user_input.get(CONF_DEFAULT_THEME, "system") or "system"),
                 }
@@ -144,9 +144,9 @@ class GoodToolsKitOptionsFlow(OptionsFlow):
                         CONF_ALLOW_NETWORK_TOOLS: bool(
                             user_input.get(CONF_ALLOW_NETWORK_TOOLS, True)
                         ),
-                        CONF_ALLOW_LAN_TOOLS: bool(user_input.get(CONF_ALLOW_LAN_TOOLS, False)),
+                        CONF_ALLOW_LAN_TOOLS: bool(user_input.get(CONF_ALLOW_LAN_TOOLS, True)),
                         CONF_ALLOW_TEMPLATE_EVAL: bool(
-                            user_input.get(CONF_ALLOW_TEMPLATE_EVAL, False)
+                            user_input.get(CONF_ALLOW_TEMPLATE_EVAL, True)
                         ),
                         CONF_NOTIFY_SERVICE: notify_svc,
                         CONF_DEFAULT_THEME: str(

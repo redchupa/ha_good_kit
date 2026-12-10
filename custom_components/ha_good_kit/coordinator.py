@@ -51,8 +51,8 @@ class GoodToolsCoordinator(DataUpdateCoordinator[dict[str, int]]):
         self.entry = entry
         merged = {**entry.data, **entry.options}
         self.allow_network_tools = bool(merged.get(CONF_ALLOW_NETWORK_TOOLS, True))
-        self.allow_lan_tools = bool(merged.get(CONF_ALLOW_LAN_TOOLS, False))
-        self.allow_template_eval = bool(merged.get(CONF_ALLOW_TEMPLATE_EVAL, False))
+        self.allow_lan_tools = bool(merged.get(CONF_ALLOW_LAN_TOOLS, True))
+        self.allow_template_eval = bool(merged.get(CONF_ALLOW_TEMPLATE_EVAL, True))
         raw_notify = str(merged.get(CONF_NOTIFY_SERVICE, "") or "").strip()
         self.notify_service = raw_notify if NOTIFY_TARGET_RE.fullmatch(raw_notify) else ""
         self.default_theme = str(merged.get(CONF_DEFAULT_THEME, "system") or "system")

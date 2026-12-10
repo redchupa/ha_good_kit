@@ -32,7 +32,7 @@ The original `ha_good_tools` Express backend has been ported to pure async Pytho
 ## Security and Rate Limiting
 
 - Every outbound HTTP request validates DNS on every redirect hop and pins the connection to the validated public IP address, blocking private, loopback, link-local, CGNAT, and cloud metadata addresses.
-- LAN tools (Wake-on-LAN, TCP port check) and Jinja template evaluation are disabled by default and restricted to Home Assistant admins when enabled. The Supervisor subnet (`172.30.32.0/23`) is always blocked.
+- LAN tools (Wake-on-LAN, TCP port check) and Jinja template evaluation are enabled by default on new installs, can be turned off in the options, and only Home Assistant admins can run them. The Supervisor subnet (`172.30.32.0/23`) is always blocked.
 - Outbound pacing enforces per-host spacing (10s), concurrency caps, a 30 req/min budget, a 2 MiB response limit, and automatic >= 60s cooldown on HTTP 429/503 responses.
 - Storage files use per-file async locks, atomic `0600` writes, and automatic corrupt-file quarantine.
 

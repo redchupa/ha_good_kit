@@ -315,7 +315,8 @@ def parse_ping_output(output: str, count: int) -> list[dict[str, Any]]:
 
 
 async def _ping_system(address: str, count: int, timeout_s: float) -> list[dict[str, Any]]:
-    binary = shutil.which("ping")
+    # shutil.which stats every PATH directory, so keep it off the event loop.
+    binary = await run_blocking(shutil.which, "ping")
     if not binary:
         raise PingUnavailable("ping binary not found")
     wait = max(1, int(round(timeout_s)))

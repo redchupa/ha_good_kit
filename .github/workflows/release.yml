@@ -2,6 +2,8 @@ name: Release
 
 # Publishes vX.Y.Z automatically when manifest.json's version on main has no
 # release yet, so nobody has to press "Publish release" by hand.
+# The panel assets are not committed: they are built here from frontend/ and
+# shipped as ha_good_kit.zip, which HACS installs (zip_release in hacs.json).
 on:
   push:
     branches: [main]
@@ -17,6 +19,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the panel from source
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Package the integration
+        run: |
+          set -euo pipefail
+          test -f custom_components/ha_good_kit/frontend/index.html
+          find custom_components -name __pycache__ -prune -exec rm -rf {} +
+          (cd custom_components/ha_good_kit && zip -qr "$GITHUB_WORKSPACE/ha_good_kit.zip" .)
       - name: Create release for manifest version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,4 +57,4 @@ jobs:
               echo "- $title"
             done
           } > notes.md
-          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md
+          gh release create "$tag" ha_good_kit.zip --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md

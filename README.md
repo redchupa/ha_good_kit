@@ -29,6 +29,21 @@ Home Assistant 사이드바에서 50가지 이상의 유틸리티 도구(문서�
 3. 설정 → 기기 및 서비스 → 통합 추가에서 `Good Tools Kit`을 추가합니다.
 4. 필요에 따라 옵션에서 외부 네트워크 도구, 관리자 전용 LAN 도구(WoL/포트 점검/핑), 템플릿 평가, 메모 알림 대상을 설정할 수 있습니다. 알림 대상은 HA에 실제로 있는 notify 서비스와 notify 엔티티 목록에서 고르면 됩니다(비워 두면 사용 안 함).
 
+수동 설치는 [릴리스](https://github.com/redchupa/ha_good_kit/releases)의 `ha_good_kit.zip`을 `config/custom_components/ha_good_kit/`에 풀어 주세요. 저장소 소스에는 빌드된 패널 파일이 들어 있지 않습니다.
+
+## 프런트엔드 소스와 빌드
+
+사이드바 패널의 전체 소스(TypeScript·React)는 이 저장소의 [`frontend/`](frontend) 폴더에 있으며 통합과 같은 AGPL-3.0 라이선스입니다. 빌드 결과물(`custom_components/ha_good_kit/frontend/`의 `assets/`, `index.html`, `pdfjs-*/`)은 저장소에 커밋하지 않고, [릴리스 워크플로](.github/workflows/release.yml)가 태그마다 소스에서 직접 빌드해 `ha_good_kit.zip`으로 배포합니다.
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build   # custom_components/ha_good_kit/frontend/ 에 출력
+```
+
+`ha-bridge.js`와 `js/panel.js`는 빌드를 거치지 않는 손으로 쓴 파일입니다. 패널은 실행 중에 외부 스크립트나 CDN 자원을 불러오지 않습니다. 우편번호 조회는 공식 검색 사이트를 새 탭으로 여는 링크만 제공합니다.
+
 ## 보안 및 서버 부하 방지
 
 - 모든 외부 요청(URL 추적, HTML 조회, RSS, SSL, IP, 환율)은 매 리다이렉트 홉마다 DNS를 검증하고 검증된 공인 IP에 직접 연결을 고정(IP pinning)해 SSRF와 DNS 리바인딩을 차단합니다. 사설·루프백·링크로컬·클라우드 메타데이터 주소는 모두 거부됩니다.

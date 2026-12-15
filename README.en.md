@@ -29,6 +29,21 @@ The original `ha_good_tools` Express backend has been ported to pure async Pytho
 3. Go to Settings -> Devices & Services -> Add Integration and search for `Good Tools Kit`.
 4. Adjust network, LAN (admin-only), template evaluation (admin-only), and the memo notify target as needed. The notify target is picked from a dropdown of the notify services and notify entities that exist in your Home Assistant (leave empty to disable).
 
+For a manual install, unpack `ha_good_kit.zip` from the [releases](https://github.com/redchupa/ha_good_kit/releases) into `config/custom_components/ha_good_kit/`. The repository source does not contain the built panel files.
+
+## Frontend source and build
+
+The full source of the sidebar panel (TypeScript, React) lives in [`frontend/`](frontend) under the same AGPL-3.0 license as the integration. The build output (`assets/`, `index.html` and `pdfjs-*/` in `custom_components/ha_good_kit/frontend/`) is not committed. The [release workflow](.github/workflows/release.yml) builds it from source for every tag and ships it as `ha_good_kit.zip`.
+
+```bash
+cd frontend
+npm ci
+npm test
+npm run build   # writes to custom_components/ha_good_kit/frontend/
+```
+
+`ha-bridge.js` and `js/panel.js` are hand-written and are not built. The panel loads no external script or CDN resource at runtime. The Korean postcode lookup only links to the official search sites, which open in a new tab.
+
 ## Security and Rate Limiting
 
 - Every outbound HTTP request validates DNS on every redirect hop and pins the connection to the validated public IP address, blocking private, loopback, link-local, CGNAT, and cloud metadata addresses.

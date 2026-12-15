@@ -15,3 +15,24 @@ jobs:
           python-version: "3.13"
       - run: pip install pytest pytest-asyncio aiohttp dnspython pillow
       - run: pytest tests -v
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Panel must not reference third-party script hosts
+        run: |
+          if grep -rIlE "kakaocdn|daumcdn|cdn\.jsdelivr|unpkg\.com|cdnjs" ../custom_components/ha_good_kit/frontend; then
+            echo "Third-party script host found in the built panel"; exit 1
+          fi

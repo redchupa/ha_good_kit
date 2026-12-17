@@ -116,3 +116,19 @@ async def test_ping_loopback() -> None:
     assert res["sent"] == 2
     assert res["received"] >= 1
     assert res["method"] in ("icmp", "system")
+
+
+@pytest.mark.asyncio
+async def test_ping_binary_lookup_runs_in_executor(monkeypatch) -> None:
+    """shutil.which walks PATH on disk, so it must not run on the event loop."""
+    calls = []
+
+    async def fake_run_blocking(func, *args):
+        calls.append((func, args))
+        return None
+
+    monkeypatch.setattr(lan, "run_blocking", fake_run_blocking)
+    monkeypatch.setattr(lan.shutil, "which", lambda name: pytest.fail("which called on the loop"))
+    with pytest.raises(lan.PingUnavailable):
+        await lan._ping_system("127.0.0.1", 1, 1.0)
+    assert calls == [(lan.shutil.which, ("ping",))]

@@ -6,3 +6,10 @@ __pycache__/
 *.cookies
 *cookies*.txt
 *.bak
+
+# Frontend: built from frontend/ by `npm run build`; releases ship it in ha_good_kit.zip
+node_modules/
+*.tsbuildinfo
+custom_components/ha_good_kit/frontend/assets/
+custom_components/ha_good_kit/frontend/index.html
+custom_components/ha_good_kit/frontend/pdfjs-*/

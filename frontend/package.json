@@ -1,0 +1,48 @@
+{
+  "name": "ha-good-kit-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
+    "crypto-js": "^4.2.0",
+    "diff": "^9.0.0",
+    "fflate": "^0.8.3",
+    "gifenc": "^1.0.3",
+    "html5-qrcode": "^2.3.8",
+    "js-yaml": "^4.1.0",
+    "jsbarcode": "^3.11.6",
+    "lucide-react": "^0.468.0",
+    "marked": "^15.0.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "postal-mime": "^2.4.3",
+    "prettier": "^3.10.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1",
+    "sql-formatter": "^15.4.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/crypto-js": "^4.2.2",
+    "@types/js-yaml": "^4.0.9",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "license": "AGPL-3.0-only"
+}

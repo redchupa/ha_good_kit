@@ -83,6 +83,7 @@ class GoodHealthView(HomeAssistantView):
                 "status": "ok",
                 "version": APP_VERSION,
                 "allowNetworkTools": coord.allow_network_tools,
+                "allowUrlTools": coord.allow_network_tools and _is_admin(request),
                 "allowLanTools": coord.allow_lan_tools and _is_admin(request),
                 "defaultTheme": coord.default_theme,
                 "recovered": sorted(coord.store.recovered),
@@ -102,6 +103,9 @@ class GoodUnshortenView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not coord.allow_network_tools:
             return _json_resp({"error": "네트워크 도구가 설정에서 비활성화되어 있습니다."}, 403)
+        if not _is_admin(request):
+            # Fetching a URL the caller chooses turns Home Assistant into a fetcher: admins only.
+            return _json_resp({"error": "이 도구는 관리자만 사용할 수 있습니다."}, 403)
         try:
             body = await _read_json(request)
             url = body.get("url")
@@ -248,6 +252,9 @@ class GoodDnsView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not coord.allow_network_tools:
             return _json_resp({"error": "네트워크 도구가 설정에서 비활성화되어 있습니다."}, 403)
+        if not _is_admin(request):
+            # Fetching a URL the caller chooses turns Home Assistant into a fetcher: admins only.
+            return _json_resp({"error": "이 도구는 관리자만 사용할 수 있습니다."}, 403)
 
         try:
             body = await _read_json(request)
@@ -308,6 +315,9 @@ class GoodFetchHtmlView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not coord.allow_network_tools:
             return _json_resp({"error": "네트워크 도구가 설정에서 비활성화되어 있습니다."}, 403)
+        if not _is_admin(request):
+            # Fetching a URL the caller chooses turns Home Assistant into a fetcher: admins only.
+            return _json_resp({"error": "이 도구는 관리자만 사용할 수 있습니다."}, 403)
         try:
             body = await _read_json(request)
             url = body.get("url")
@@ -357,6 +367,9 @@ class GoodRssView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not coord.allow_network_tools:
             return _json_resp({"error": "네트워크 도구가 설정에서 비활성화되어 있습니다."}, 403)
+        if not _is_admin(request):
+            # Fetching a URL the caller chooses turns Home Assistant into a fetcher: admins only.
+            return _json_resp({"error": "이 도구는 관리자만 사용할 수 있습니다."}, 403)
         try:
             body = await _read_json(request)
             url = body.get("url")
@@ -611,6 +624,9 @@ class GoodSslCheckView(HomeAssistantView):
             return _json_resp({"error": "not_loaded"}, 503)
         if not coord.allow_network_tools:
             return _json_resp({"error": "네트워크 도구가 설정에서 비활성화되어 있습니다."}, 403)
+        if not _is_admin(request):
+            # Fetching a URL the caller chooses turns Home Assistant into a fetcher: admins only.
+            return _json_resp({"error": "이 도구는 관리자만 사용할 수 있습니다."}, 403)
         try:
             body = await _read_json(request)
             coord.public_budget.acquire()

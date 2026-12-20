@@ -64,7 +64,7 @@ A few things can be changed in the options:
 
 - Which phone gets note notifications. Pick from the notify targets your HA already has. Leave it empty to turn notifications off.
 - Ping, port check, Wake-on-LAN and template testing. These are on by default and only HA admin accounts can use them. Turn them off if you don't need them.
-- Tools that reach out to the internet (short link checker, RSS, SSL check, exchange rates and so on) can be turned off separately.
+- Tools that reach out to the internet (short link checker, RSS, SSL check, exchange rates and so on) can be turned off separately. The ones that make HA open an address you enter (short link checker, DNS lookup, HTML viewer, RSS, SSL check) are for HA admin accounts only.
 
 To install without HACS, download `ha_good_kit.zip` from the [releases page](https://github.com/redchupa/ha_good_kit/releases) and unzip it into `config/custom_components/ha_good_kit/`. Downloading the repository source directly won't work, because the built panel files aren't in it.
 
@@ -125,7 +125,7 @@ If it helped, a Star on the repository is appreciated too.
 <!-- ai-policy:start -->
 ## AI use and server protection
 
-There are rules for collecting, training on or rewriting this code with AI tools, including keeping any **server-protection logic** (request pacing, delays, cooldowns).
-Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
-AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (AGPL-3.0: modified or network-hosted versions must publish their full source).
+The license is AGPL-3.0 (see [LICENSE](LICENSE): modified or network-hosted versions must publish their full source). What follows is a request, not an extra license term.
+The code has **server-protection logic** (request pacing, delays, cooldowns) that keeps load on external services low. Please keep it, also when you copy only part of the code or rewrite it with AI tools.
+[AGENTS.md](AGENTS.md) spells out these requests for AI coding tools and agents.
 <!-- ai-policy:end -->
